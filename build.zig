@@ -574,6 +574,7 @@ pub fn build(b: *std.Build) !void {
     usf_dependency.addCopyFileToSource(raylib_headers.get("raymath.h") orelse return error.LazyDependencyNeeded, "lib/raymath.h");
     usf_dependency.addCopyFileToSource(raylib_headers.get("rlgl.h") orelse return error.LazyDependencyNeeded, "lib/rlgl.h");
     usf_dependency.addCopyFileToSource(raylib_headers.get("raygui.h") orelse return error.LazyDependencyNeeded, "lib/raygui.h");
+    usf_dependency.addCopyFileToSource(raylib_headers.get("rcamera.h") orelse return error.LazyDependencyNeeded, "lib/rcamera.h");
 
     const bind_step = b.addSystemCommand(&.{"python3"});
     bind_step.addFileArg(b.path("lib/generate_functions.py"));
@@ -582,65 +583,68 @@ pub fn build(b: *std.Build) !void {
 
     generate_binding_step.dependOn(&bind_step.step);
 
-    const examples_step = b.step("examples", "Builds all the examples");
+    // We don't checkout example code
+    _ = examples;
 
-    for (examples) |ex| {
-        const mod = b.createModule(.{
-            .root_source_file = b.path(ex.path),
-            .target = target,
-            .optimize = optimize,
-        });
-
-        if (target.query.os_tag == .emscripten) {
-            const wasm = b.addLibrary(.{
-                .name = ex.name,
-                .root_module = mod,
-            });
-            wasm.root_module.addImport("raylib", raylib);
-            wasm.root_module.addImport("raygui", raygui);
-
-            const install_dir: std.Build.InstallDir = .{ .custom = "web" };
-            const emcc_flags = emsdk.emccDefaultFlags(b.allocator, .{
-                .optimize = optimize,
-                .asyncify = !std.mem.endsWith(u8, ex.name, "web"),
-            });
-            const emcc_settings = emsdk.emccDefaultSettings(b.allocator, .{
-                .optimize = optimize,
-            });
-            const emcc_step = try emsdk.emccStep(b, &.{}, &.{ raylib_artifact, wasm }, .{
-                .optimize = optimize,
-                .flags = emcc_flags,
-                .settings = emcc_settings,
-                .shell_file_path = raylib_dep.path("src/shell.html"),
-                .install_dir = install_dir,
-                .preload_paths = &.{.{ .src_path = b.path("resources"), .virtual_path = "resources" }},
-                .out_file_name = wasm.name,
-            });
-            try fixEmccOnWindows(b, emcc_step);
-
-            const emrun_step = try emsdk.emrunStep(
-                b,
-                b.graph.path(.install_prefix, b.fmt("{s}.html", .{wasm.name})),
-                &.{},
-            );
-            emrun_step.dependOn(emcc_step);
-
-            const run_option = b.step(ex.name, ex.desc);
-            run_option.dependOn(emrun_step);
-            examples_step.dependOn(emcc_step);
-        } else {
-            const exe = b.addExecutable(.{
-                .name = ex.name,
-                .root_module = mod,
-            });
-            exe.root_module.addImport("raylib", raylib);
-            exe.root_module.addImport("raygui", raygui);
-
-            const run_cmd = b.addRunArtifact(exe);
-            const run_step = b.step(ex.name, ex.desc);
-
-            run_step.dependOn(&run_cmd.step);
-            examples_step.dependOn(&exe.step);
-        }
-    }
+    // const examples_step = b.step("examples", "Builds all the examples");
+    //
+    // for (examples) |ex| {
+    //     const mod = b.createModule(.{
+    //         .root_source_file = b.path(ex.path),
+    //         .target = target,
+    //         .optimize = optimize,
+    //     });
+    //
+    //     if (target.query.os_tag == .emscripten) {
+    //         const wasm = b.addLibrary(.{
+    //             .name = ex.name,
+    //             .root_module = mod,
+    //         });
+    //         wasm.root_module.addImport("raylib", raylib);
+    //         wasm.root_module.addImport("raygui", raygui);
+    //
+    //         const install_dir: std.Build.InstallDir = .{ .custom = "web" };
+    //         const emcc_flags = emsdk.emccDefaultFlags(b.allocator, .{
+    //             .optimize = optimize,
+    //             .asyncify = !std.mem.endsWith(u8, ex.name, "web"),
+    //         });
+    //         const emcc_settings = emsdk.emccDefaultSettings(b.allocator, .{
+    //             .optimize = optimize,
+    //         });
+    //         const emcc_step = try emsdk.emccStep(b, &.{}, &.{ raylib_artifact, wasm }, .{
+    //             .optimize = optimize,
+    //             .flags = emcc_flags,
+    //             .settings = emcc_settings,
+    //             .shell_file_path = raylib_dep.path("src/shell.html"),
+    //             .install_dir = install_dir,
+    //             .preload_paths = &.{.{ .src_path = b.path("resources"), .virtual_path = "resources" }},
+    //             .out_file_name = wasm.name,
+    //         });
+    //         try fixEmccOnWindows(b, emcc_step);
+    //
+    //         const emrun_step = try emsdk.emrunStep(
+    //             b,
+    //             b.graph.path(.install_prefix, b.fmt("{s}.html", .{wasm.name})),
+    //             &.{},
+    //         );
+    //         emrun_step.dependOn(emcc_step);
+    //
+    //         const run_option = b.step(ex.name, ex.desc);
+    //         run_option.dependOn(emrun_step);
+    //         examples_step.dependOn(emcc_step);
+    //     } else {
+    //         const exe = b.addExecutable(.{
+    //             .name = ex.name,
+    //             .root_module = mod,
+    //         });
+    //         exe.root_module.addImport("raylib", raylib);
+    //         exe.root_module.addImport("raygui", raygui);
+    //
+    //         const run_cmd = b.addRunArtifact(exe);
+    //         const run_step = b.step(ex.name, ex.desc);
+    //
+    //         run_step.dependOn(&run_cmd.step);
+    //         examples_step.dependOn(&exe.step);
+    //     }
+    // }
 }

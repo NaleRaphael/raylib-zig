@@ -525,3 +525,22 @@ if __name__ == "__main__":
         "preludes/raygui-ext-prelude.zig",
         "#if defined(RAYGUI_IMPLEMENTATION)\n"
     )
+
+    # NOTE: this is added for our own use case (not included in the original raylib-zig).
+    # And note that we need to prepare the following Zig files before running this script.
+    # - "preludes/rcamera-prelude.zig"
+    # - "preludes/rcamera-ext-prelude.zig"
+    #
+    # Note for the file naming in this binding:
+    # - "[RAYLIB_COMP]-ext.zig": a file to declare all extern functions (those
+    #   C-API prefixed with something like "RLAPI" in "[RAYLIB_COMP].h")
+    # - "[RAYLIB_COMP].zig": the actual wrapper that wrap the extern functions
+    #   generated in "[RAYLIB_COMP]-ext.zig"
+    parse_header(
+        "rcamera.h",
+        "rcamera.zig",
+        "rcamera-ext.zig",
+        "RLAPI ",
+        "preludes/rcamera-prelude.zig",
+        "preludes/rcamera-ext-prelude.zig"
+    )
