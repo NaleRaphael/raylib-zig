@@ -9,6 +9,45 @@ Bindings tested on raylib version 6.2 and Zig 0.17.0
 Thanks to all the [contributors](https://github.com/raylib-zig/raylib-zig/graphs/contributors) for their help with this
 binding.
 
+> [!IMPORTANT]  
+> This fork is made to fit the following cases:
+> - managing dependencies by ourselves instead of relying on `zig-fetch`
+> - excluding unnecessary builds (e.g., "examples")
+>
+> If you really want to use it, please make sure the following things are done:
+> 1. Place all dependencies under the same folder before cloning, e.g.,
+>    ```
+>    your_project/
+>      third_party/
+>        raylib/      # dependency
+>        raygui/      # dependency
+>        emsdk/       # dependency
+>        # raylib-zig/  # this repo, will be cloned later
+>    ```
+> 2. Clone this repo (with `git-sparse-checkout` optionally):
+>    ```bash
+>    cd third_party/
+>    git clone https://github.com/naleraphael/raylib-zig --sparse --filter=blob:none
+>    pushd raylib-zig
+>        git sparse-checkout init --cone
+>        git sparse-checkout set "lib" "resources"
+>        git checkout rl-6.2-custom
+>    popd
+>    ```
+>
+> If you want to include more raylib components that're not included in this
+> binding, please follow these steps:
+> 1. fetch and save the header file into "lib"
+> 2. prepare prelude files (see the comment in the last section in
+>    "lib/generate_functions.py" and checkout all other existing prelude files
+>    to figure out what to write in the new prelude files)
+> 3. declare the new component in "lib/raylib.zig" (like how "rlgl.zig" and
+>    "raymath.zig" are done)
+> 4. add headers to `usf_dependency` sections in "build.zig"
+> 5. run "lib/generate_functions.py"
+> 6. build this binding (via your own project) and check whether you can access
+>    the new APIs.
+
 ## Example
 
 ```zig
